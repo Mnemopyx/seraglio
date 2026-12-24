@@ -51,6 +51,29 @@ Failover goes to a planned degraded mode. There is no load balancing.
   between checked plans.
 - Failover is quick. Return waits until the uplink has been stable for a while.
 
+## DHCP
+
+Devices on a network must be able to get leases and reach each other when
+uplinks, routing or the router itself have failed.
+
+- Only our server answers DHCP. Access points and other equipment never do,
+  unless they run ours.
+- Every network that needs to keep communicating locally has a backup server
+  that doesn't depend on the router.
+- The server is a separate program. It needs its own network and its saved
+  configuration, and nothing else: not policy, uplinks, DNS or the web interface.
+- The primary and backup share reservations and hold separate halves of the
+  pool. They never need to talk to each other. The backup answers after a delay.
+- Reservations come from the intent. Other addresses come from a hash of the
+  MAC, probed before use, so losing the lease records changes little.
+- Leases are long: days, not hours. A wrong clock must not expire them.
+- Asked to confirm an address that fits the network but isn't on record, the
+  server stays silent. The other server may know it.
+- A server that isn't ours is reported when it is noticed.
+
+A MAC address is a label, not proof of identity. Recognizing a device never
+gives it access.
+
 ## Modules
 
 | Module | Job | Uses the kernel |

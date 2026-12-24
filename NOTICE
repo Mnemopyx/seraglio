@@ -1,0 +1,5 @@
+seraglio
+
+The nftables attribute layouts in src/netlink/nft/expression.zig follow
+github.com/google/nftables, Copyright 2018 Google LLC, licensed under the
+Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0

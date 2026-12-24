@@ -63,7 +63,13 @@ Failover goes to a planned degraded mode. There is no load balancing.
 | `watch` | Follows link and health events, picks the mode | yes |
 | `lab` | A test network built from namespaces | tests only |
 
-Only `intent` exists so far.
+`intent` exists, and so does the firewall half of `netlink`.
+
+Rules carry the name of the grant or invariant they come from, in the comment
+field that `nft` displays. Asking why a rule exists needs only the kernel.
+
+A batch can name the ruleset generation it was planned against. If anything has
+changed the ruleset since, the kernel refuses the batch and nothing happens.
 
 An nftables ruleset is replaced atomically, but routes are not part of that
 transaction. `apply` therefore tightens the firewall, changes routes, and then

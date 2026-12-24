@@ -74,6 +74,25 @@ uplinks, routing or the router itself have failed.
 A MAC address is a label, not proof of identity. Recognizing a device never
 gives it access.
 
+## One service
+
+Seraglio is one thing to install, start, configure, upgrade and ask about. It
+runs as several processes for isolation and uptime, and that is its own
+business. It never installs a systemd unit per part, and it doesn't need systemd.
+
+- One binary starts itself again in a different role for each part, so parts
+  can't be at different versions.
+- A small supervisor starts the parts and restarts any that stop. It reads
+  nothing from the network and makes no policy decisions.
+- Parts start in any order and cope with the others being absent. The one
+  exception is the firewall, which is closed before anything else starts.
+- DHCP keeps running through a restart, crash or upgrade of any other part,
+  including the supervisor.
+- Each part has only the privileges it needs. Only the part that installs
+  plans may change the network.
+- Status, logs and errors name what the user cares about, such as "DHCP on
+  phones", and not a process.
+
 ## Modules
 
 | Module | Job | Uses the kernel |

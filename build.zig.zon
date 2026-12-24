@@ -1,0 +1,7 @@
+.{
+    .name = .seraglio,
+    .version = "0.0.1",
+    .minimum_zig_version = "0.17.0",
+    .paths = .{ "build.zig", "build.zig.zon", "src", "examples", "docs", "LICENSE", "README.md" },
+    .fingerprint = 0xf2c589b6630b8a78,
+}

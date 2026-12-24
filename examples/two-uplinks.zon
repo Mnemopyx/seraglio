@@ -1,0 +1,32 @@
+// Phones reach only their provider, through one uplink. Everything else uses
+// the other. Each uplink backs up the other, in a planned degraded mode.
+//
+// Addresses, ports and speeds are placeholders.
+.{
+    .networks = .{
+        .{ .name = "phones", .attach = .{.{ .port = "lan1" }} },
+        .{ .name = "general", .attach = .{.{ .port = "lan2" }} },
+    },
+    .uplinks = .{
+        .{ .name = "uplink_a", .attach = .{ .port = "wan1" }, .up_kbps = 35_000, .down_kbps = 300_000 },
+        .{ .name = "uplink_b", .attach = .{ .port = "wan2" }, .up_kbps = 900_000, .down_kbps = 900_000 },
+    },
+    .services = .{
+        .{ .name = "telephony", .endpoints = .{
+            .{ .prefix = "192.0.2.0/24", .protocol = .udp, .ports = .{ .first = 5060, .last = 5061 } },
+            .{ .prefix = "198.51.100.0/24", .protocol = .udp, .ports = .{ .first = 16384, .last = 32768 } },
+        } },
+    },
+    .grants = .{
+        .{ .name = "calls", .from = "phones", .to = .{ .service = "telephony" }, .via = "uplink_a", .priority = .realtime },
+        .{ .name = "browsing", .from = "general", .to = .internet, .via = "uplink_b" },
+    },
+    .modes = .{
+        .{ .name = "a_out", .down = .{"uplink_a"}, .changes = .{
+            .{ .grant = "calls", .action = .{ .reroute = .{ .via = "uplink_b" } } },
+        } },
+        .{ .name = "b_out", .down = .{"uplink_b"}, .changes = .{
+            .{ .grant = "browsing", .action = .{ .reroute = .{ .via = "uplink_a", .limit_kbps = 20_000 } } },
+        } },
+    },
+}

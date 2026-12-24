@@ -1,0 +1,78 @@
+# Design
+
+The router is configured by stating what networks are for and what they may
+reach. Users never edit rules, routes or queues directly.
+
+Zone-based firewalls work the other way round: an interface is assigned a zone,
+and the zone dictates its access. Here a network's classification, such as its
+color, is computed from the connectivity it has been granted.
+
+## Constraints
+
+- Core services have low overhead, no garbage collector and no large runtime.
+  Services that users add may be written in anything.
+- Core code uses the kernel's own interfaces (netlink, sysfs, namespaces)
+  rather than wrapper libraries. What those libraries would provide is written
+  here, from the kernel's published interfaces.
+- The first hardware target is an N100-style PC with several LAN ports. The
+  second is ARM-based router boards. A capability profile describes the
+  differences, so the same intent works on both.
+- User code never handles forwarded packets. It compiles policy, installs it
+  and watches, and it sleeps when nothing changes.
+
+libnftables is ruled out separately: it is GPL-2 only, which cannot be linked
+with AGPL-3.0 code. Running the `nft` program in tests is unaffected.
+
+## Vocabulary
+
+| Term | Meaning |
+| --- | --- |
+| Network | Devices treated alike. Ports and VLANs are only ways onto it. |
+| Service | A named destination, with its addresses, protocols and ports |
+| Uplink | A connection to a provider, with its measured speed |
+| Grant | Permission for a network to reach a target. Without one, traffic is refused. |
+| Path | The uplink a grant usually uses |
+| Priority | Who goes first on a shared uplink: realtime, normal or background |
+| Invariant | Something that must stay true in every mode |
+| Mode | What changes while given uplinks are down |
+
+A missing grant and an invariant differ. Adding the grant is an ordinary change.
+Contradicting the invariant is an error.
+
+## Modes
+
+Failover goes to a planned degraded mode. There is no load balancing.
+
+- A mode may reroute, limit or stop existing grants. It cannot add one.
+- Every grant whose uplink is down must say whether it reroutes or stops.
+- Every uplink in use needs a mode for its own outage. An outage of several
+  uplinks may have a mode too.
+- Every mode is compiled when the intent is edited, so an outage only switches
+  between checked plans.
+- Failover is quick. Return waits until the uplink has been stable for a while.
+
+## Modules
+
+| Module | Job | Uses the kernel |
+| --- | --- | --- |
+| `intent` | Vocabulary, parsing, validation | no |
+| `policy` | Resolves grants, modes and invariants | no |
+| `plan` | Turns policy and a hardware profile into rules, routes and queues | no |
+| `netlink` | Talks to the kernel | yes |
+| `apply` | Installs, reads back, rolls back | yes |
+| `watch` | Follows link and health events, picks the mode | yes |
+| `lab` | A test network built from namespaces | tests only |
+
+Only `intent` exists so far.
+
+An nftables ruleset is replaced atomically, but routes are not part of that
+transaction. `apply` therefore tightens the firewall, changes routes, and then
+opens what is newly allowed.
+
+## Open questions
+
+- How networks use the router's own services (DHCP, DNS, time, management).
+  The vocabulary has no target for them yet.
+- What happens in an outage of several uplinks that has no mode of its own.
+- IPv6 failover: renumbering hosts, or translating prefixes.
+- Pausing background traffic in a degraded mode.

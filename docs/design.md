@@ -93,6 +93,40 @@ business. It never installs a systemd unit per part, and it doesn't need systemd
 - Status, logs and errors name what the user cares about, such as "DHCP on
   phones", and not a process.
 
+### Restarting
+
+Any part can be stopped at any moment, without warning, and started again.
+There is no orderly shutdown to rely on. A part starts by reading the committed
+configuration and asking the kernel what is true.
+
+| State | After a restart |
+| --- | --- |
+| Committed configuration | Kept |
+| Leases and call history | Kept |
+| Observations | Measured again |
+| Uncommitted edits in the web interface | May be lost; nothing else may |
+
+### Configuration is transactional
+
+- Each committed configuration is a numbered generation that never changes.
+  Committing one replaces a single pointer, so a power cut leaves the old
+  generation or the new one, and never a mixture.
+- An edit names the generation it started from. If another was committed
+  meanwhile, the edit is refused.
+- Every part checks a new generation before any part uses it.
+- A new generation runs on trial until it is confirmed. If the trial expires,
+  or anything restarts during it, the last confirmed generation returns.
+- Each part reports the generation it is running.
+
+### Sleeping
+
+The supervisor holds the listening sockets, so a part with nothing to do can
+exit and be started again by the next connection. The supervisor sees that
+something is waiting without reading it. A part that keeps failing to start is
+retried with growing delays.
+
+Whatever is needed during a failure stays awake: `apply`, `watch` and `dhcp`.
+
 ## Modules
 
 | Module | Job | Uses the kernel |

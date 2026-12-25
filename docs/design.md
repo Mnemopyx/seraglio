@@ -7,6 +7,16 @@ Zone-based firewalls work the other way round: an interface is assigned a zone,
 and the zone dictates its access. Here a network's classification, such as its
 color, is computed from the connectivity it has been granted.
 
+## Scope
+
+Seraglio is for homes and small offices: one router, a few networks, one or two
+providers, phones, and nobody whose job is the network. Services that can't
+tolerate a short interruption belong elsewhere, usually in the cloud.
+
+Success is that nobody has to think about it. It survives power cuts, provider
+outages and mistakes without help, and it says plainly what is wrong. A reboot
+of under a minute at a quiet time is acceptable. A reboot during a call isn't.
+
 ## Constraints
 
 - Core services have low overhead, no garbage collector and no large runtime.
@@ -156,8 +166,10 @@ the network. Compiling an intent into a plan is a plain function.
 
 ## Uptime
 
-The kernel routes and filters on its own and must be able to do so for a year or
-more. Nothing in the packet path may depend on a seraglio process being alive.
+The kernel routes and filters on its own. Nothing in the packet path may depend
+on a seraglio process being alive, and nothing in seraglio should force a reboot.
+Kernel updates are the reason to reboot. They wait for a quiet time with no calls
+in progress, unless the flaw can be reached from the Internet.
 
 - Upgrading or restarting seraglio leaves rules, routes, queues, tracked
   connections and addresses in place. Starting up compares them with the
@@ -172,6 +184,11 @@ more. Nothing in the packet path may depend on a seraglio process being alive.
 - Scheduled events are saved with the time they are due. After a restart an
   overdue event runs once, or is skipped if it says that late is useless.
 - Memory, files and logs are bounded, so a year is no different from a day.
+- The kernel is a long-term release with only the modules a router needs, and
+  without unprivileged user namespaces, so fewer flaws matter.
+
+Replacing the kernel with no gap, by live patching, a hypervisor or a pair of
+routers sharing connections, is out of scope.
 
 ## Modules
 

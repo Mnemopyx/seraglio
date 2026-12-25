@@ -174,7 +174,8 @@ Each effect says what it can promise if a later step fails:
 - **Reversible:** it is undone, in reverse order.
 - **Final:** it can't be undone, so it comes after everything that could fail.
 
-Every effect is safe to repeat. Actions that finish, such as a commit, are
+A table that breaks these rules, never ends, or leaves an event unhandled doesn't
+compile. Every effect is safe to repeat. Actions that finish, such as a commit, are
 journaled. Watchers that run forever, such as uplink health, look again after a
 restart. Machines affect each other only through events, and only `apply` changes
 the network. Compiling an intent into a plan is a plain function.
@@ -213,11 +214,13 @@ routers sharing connections, is out of scope.
 | `policy` | Resolves grants, modes and invariants | no |
 | `plan` | Turns policy and a hardware profile into rules, routes and queues | no |
 | `netlink` | Talks to the kernel | yes |
+| `machine` | Runs actions written as state machines | no |
 | `apply` | Installs, reads back, rolls back | yes |
 | `watch` | Follows link and health events, picks the mode | yes |
 | `lab` | A test network built from namespaces | tests only |
 
-`intent` exists, and so does the firewall half of `netlink`.
+`intent` and `machine` exist, and so do the firewall half of `netlink` and the
+state machine for a commit.
 
 Rules carry the name of the grant or invariant they come from, in the comment
 field that `nft` displays. Asking why a rule exists needs only the kernel.

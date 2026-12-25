@@ -136,6 +136,43 @@ retried with growing delays.
 
 Whatever is needed during a failure stays awake: `apply`, `watch` and `dhcp`.
 
+## Actions are state machines
+
+Anything seraglio does over time is a table of states, events and transitions,
+run by one engine. A transition is a pure function from a state and an event to
+the next state and a list of effects. Only the engine carries out effects, and
+it provides the journal, timeouts, retries, cancelling, resuming and status.
+
+Each effect says what it can promise if a later step fails:
+
+- **Atomic:** it is never half done.
+- **Reversible:** it is undone, in reverse order.
+- **Final:** it can't be undone, so it comes after everything that could fail.
+
+Every effect is safe to repeat. Actions that finish, such as a commit, are
+journaled. Watchers that run forever, such as uplink health, look again after a
+restart. Machines affect each other only through events, and only `apply` changes
+the network. Compiling an intent into a plan is a plain function.
+
+## Uptime
+
+The kernel routes and filters on its own and must be able to do so for a year or
+more. Nothing in the packet path may depend on a seraglio process being alive.
+
+- Upgrading or restarting seraglio leaves rules, routes, queues, tracked
+  connections and addresses in place. Starting up compares them with the
+  committed generation and changes only what differs.
+- Listening sockets outlive the parts that use them, so requests that arrive
+  during a restart wait in the kernel.
+- An upgrade is an action like any other. It waits for running actions to
+  finish, runs on trial, and returns to the old version if it isn't confirmed.
+  Saved state is not rewritten in a new format until then.
+- An upgrade never changes the rules by itself. If the new version would compile
+  the same intent differently, that is a separate commit with its own preview.
+- Scheduled events are saved with the time they are due. After a restart an
+  overdue event runs once, or is skipped if it says that late is useless.
+- Memory, files and logs are bounded, so a year is no different from a day.
+
 ## Modules
 
 | Module | Job | Uses the kernel |

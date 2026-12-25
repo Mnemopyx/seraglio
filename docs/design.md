@@ -26,7 +26,8 @@ of under a minute at a quiet time is acceptable. A reboot during a call isn't.
   here, from the kernel's published interfaces.
 - The first hardware target is the HUNSN RJ09: a fanless x86_64 PC (Celeron
   J6413) with six Intel I226-V ports and a serial console. The second is
-  ARM-based router boards. A capability profile describes the
+  the Banana Pi BPI-R4: a MediaTek MT7988A with four Arm cores, four gigabit ports
+  on a built-in switch, and two SFP+ ports. A capability profile describes the
   differences, so the same intent works on both.
 - User code never handles forwarded packets. It compiles policy, installs it
   and watches, and it sleeps when nothing changes.
@@ -103,6 +104,9 @@ that disappears as a hardware fault, not as a provider outage.
 
 Each hardware profile holds the settings its ports need, such as turning off PCIe
 power saving.
+
+Forwarding offload stays off. Offloaded packets skip the queues that protect
+voice, and both targets should be fast enough without it.
 
 ## One service
 

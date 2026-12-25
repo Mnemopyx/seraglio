@@ -10,12 +10,15 @@ pub const Name = types.Name;
 pub const Intent = types.Intent;
 pub const Attachment = types.Attachment;
 pub const Network = types.Network;
+pub const Newcomers = types.Newcomers;
+pub const Device = types.Device;
 pub const Uplink = types.Uplink;
 pub const Service = types.Service;
 pub const Endpoint = types.Endpoint;
 pub const Protocol = types.Protocol;
 pub const PortRange = types.PortRange;
 pub const Target = types.Target;
+pub const RouterService = types.RouterService;
 pub const Priority = types.Priority;
 pub const Grant = types.Grant;
 pub const Invariant = types.Invariant;
@@ -25,6 +28,7 @@ pub const Action = types.Action;
 pub const Reroute = types.Reroute;
 
 pub const Prefix = @import("prefix.zig").Prefix;
+pub const Mac = @import("mac.zig").Mac;
 pub const Problem = @import("Problem.zig");
 pub const validate = @import("validate.zig").validate;
 
@@ -47,5 +51,6 @@ pub fn parse(
 
 test {
     _ = @import("prefix.zig");
+    _ = @import("mac.zig");
     _ = @import("test.zig");
 }

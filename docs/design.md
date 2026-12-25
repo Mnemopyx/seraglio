@@ -28,6 +28,7 @@ with AGPL-3.0 code. Running the `nft` program in tests is unaffected.
 | Term | Meaning |
 | --- | --- |
 | Network | Devices treated alike. Ports and VLANs are only ways onto it. |
+| Device | Something known on a network: its MAC, address and kind |
 | Service | A named destination, with its addresses, protocols and ports |
 | Uplink | A connection to a provider, with its measured speed |
 | Grant | Permission for a network to reach a target. Without one, traffic is refused. |
@@ -35,6 +36,14 @@ with AGPL-3.0 code. Running the `nft` program in tests is unaffected.
 | Priority | Who goes first on a shared uplink: realtime, normal or background |
 | Invariant | Something that must stay true in every mode |
 | Mode | What changes while given uplinks are down |
+
+A grant's target is a network, a service, the Internet, or the router's own DNS,
+time and management. DHCP isn't on that list: every network has it.
+
+A device is known, not trusted. Policy applies to networks. A grant can be
+narrowed to one device with `only`, which takes access from the others and gives
+that device nothing extra. Networks say whether unknown devices are allowed,
+announced or refused.
 
 A missing grant and an invariant differ. Adding the grant is an ordinary change.
 Contradicting the invariant is an error.
@@ -153,8 +162,7 @@ opens what is newly allowed.
 
 ## Open questions
 
-- How networks use the router's own services (DHCP, DNS, time, management).
-  The vocabulary has no target for them yet.
 - What happens in an outage of several uplinks that has no mode of its own.
+- IPv6 on local networks. Subnets are IPv4 only so far.
 - IPv6 failover: renumbering hosts, or translating prefixes.
 - Pausing background traffic in a degraded mode.

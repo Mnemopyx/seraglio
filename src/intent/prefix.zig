@@ -24,10 +24,30 @@ pub const Prefix = struct {
         return .{ .address = address, .bits = bits };
     }
 
-    fn parseAddress(text: []const u8) ParseError!Address {
+    pub fn contains(prefix: Prefix, address: Address) bool {
+        return switch (prefix.address) {
+            inline else => |bytes, tag| address == tag and
+                sameBits(&bytes, &@field(address, @tagName(tag)), prefix.bits),
+        };
+    }
+
+    pub fn overlaps(a: Prefix, b: Prefix) bool {
+        return if (a.bits < b.bits) a.contains(b.address) else b.contains(a.address);
+    }
+
+    pub fn parseAddress(text: []const u8) error{BadAddress}!Address {
         if (net.Ip4Address.parse(text, 0)) |ip| return .{ .v4 = ip.bytes } else |_| {}
         if (net.Ip6Address.parse(text, 0)) |ip| return .{ .v6 = ip.bytes } else |_| {}
         return error.BadAddress;
+    }
+
+    fn sameBits(a: []const u8, b: []const u8, bits: u8) bool {
+        for (a, b, 0..) |x, y, i| {
+            const kept = @min(8, bits -| 8 * i);
+            if (kept == 0) break;
+            if ((x ^ y) >> @intCast(8 - kept) != 0) return false;
+        }
+        return true;
     }
 
     fn hasHostBits(bytes: []const u8, bits: u8) bool {
@@ -57,4 +77,18 @@ test Prefix {
     try expectError(error.HostBitsSet, Prefix.parse("192.0.2.1/24"));
     try expectError(error.HostBitsSet, Prefix.parse("192.0.2.64/25"));
     try expectError(error.HostBitsSet, Prefix.parse("2001:db8::1/32"));
+}
+
+test "containing and overlapping" {
+    const expect = std.testing.expect;
+    const lan: Prefix = try .parse("10.0.10.0/23");
+    try expect(lan.contains(try Prefix.parseAddress("10.0.11.255")));
+    try expect(!lan.contains(try Prefix.parseAddress("10.0.12.0")));
+    try expect(!lan.contains(try Prefix.parseAddress("2001:db8::1")));
+    try expect((try Prefix.parse("0.0.0.0/0")).contains(try Prefix.parseAddress("203.0.113.9")));
+
+    const inner: Prefix = try .parse("10.0.11.128/25");
+    const beside: Prefix = try .parse("10.0.12.0/24");
+    try expect(lan.overlaps(inner) and inner.overlaps(lan) and lan.overlaps(lan));
+    try expect(!lan.overlaps(beside) and !beside.overlaps(lan));
 }

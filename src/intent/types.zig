@@ -8,6 +8,7 @@ pub const Name = []const u8;
 
 pub const Intent = struct {
     networks: []const Network,
+    devices: []const Device = &.{},
     uplinks: []const Uplink = &.{},
     services: []const Service = &.{},
     grants: []const Grant = &.{},
@@ -26,6 +27,43 @@ pub const Attachment = struct {
 pub const Network = struct {
     name: Name,
     attach: []const Attachment,
+    /// IPv4, such as "10.0.10.0/24". The router takes the first address.
+    subnet: []const u8,
+    /// What happens when a device that isn't in `Intent.devices` appears.
+    newcomers: Newcomers = .announce,
+    /// The device that runs our DHCP server when the router can't.
+    dhcp_backup: ?Name = null,
+};
+
+pub const Newcomers = enum {
+    /// Gets a lease, without comment.
+    allow,
+    /// Gets a lease, and is reported.
+    announce,
+    /// Gets no lease, and nothing through the router. Devices on the same
+    /// switch can still reach it.
+    refuse,
+};
+
+/// Something known on a network. Being known never adds access: a MAC address
+/// is a label that anyone can copy.
+pub const Device = struct {
+    name: Name,
+    network: Name,
+    /// Such as "00:00:5e:00:53:01". Optional only with a fixed address.
+    mac: ?[]const u8 = null,
+    address: Address = .dynamic,
+    /// Names what kind of device this is, for the part that manages it.
+    profile: ?Name = null,
+
+    pub const Address = union(enum) {
+        /// Whatever DHCP picks.
+        dynamic,
+        /// Always this one, given by DHCP.
+        reserved: []const u8,
+        /// Set on the device itself. DHCP keeps clear of it.
+        fixed: []const u8,
+    };
 };
 
 /// A connection to a provider. Speeds are the measured ones, because the
@@ -59,12 +97,20 @@ pub const Target = union(enum) {
     network: Name,
     service: Name,
     internet,
+    /// The router's own services. DHCP isn't listed, because every network
+    /// has it whatever the policy says.
+    router: []const RouterService,
 
     /// Whether traffic to this target leaves through an uplink.
     pub fn isOutside(target: Target) bool {
-        return target != .network;
+        return switch (target) {
+            .service, .internet => true,
+            .network, .router => false,
+        };
     }
 };
+
+pub const RouterService = enum { dns, time, management };
 
 pub const Priority = enum { background, normal, realtime };
 
@@ -72,6 +118,8 @@ pub const Priority = enum { background, normal, realtime };
 pub const Grant = struct {
     name: Name,
     from: Name,
+    /// Narrows the grant to one device on that network.
+    only: ?Name = null,
     to: Target,
     /// The usual uplink. Required for outside targets, meaningless for others.
     via: ?Name = null,

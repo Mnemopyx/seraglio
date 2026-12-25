@@ -4,8 +4,31 @@
 // Addresses, ports and speeds are placeholders.
 .{
     .networks = .{
-        .{ .name = "phones", .attach = .{.{ .port = "lan1" }} },
-        .{ .name = "general", .attach = .{.{ .port = "lan2" }} },
+        .{
+            .name = "phones",
+            .attach = .{.{ .port = "lan1" }},
+            .subnet = "10.0.10.0/24",
+            .newcomers = .refuse,
+            .dhcp_backup = "closet_board",
+        },
+        .{ .name = "general", .attach = .{.{ .port = "lan2" }}, .subnet = "10.0.20.0/24" },
+    },
+    .devices = .{
+        .{
+            .name = "cordless",
+            .network = "phones",
+            .mac = "00:00:5e:00:53:01",
+            .address = .{ .reserved = "10.0.10.10" },
+            .profile = "wifi-phone",
+        },
+        .{
+            .name = "desk_adapter",
+            .network = "phones",
+            .mac = "00:00:5e:00:53:02",
+            .address = .{ .reserved = "10.0.10.11" },
+            .profile = "phone-adapter",
+        },
+        .{ .name = "closet_board", .network = "phones", .address = .{ .fixed = "10.0.10.2" } },
     },
     .uplinks = .{
         .{ .name = "uplink_a", .attach = .{ .port = "wan1" }, .up_kbps = 35_000, .down_kbps = 300_000 },
@@ -19,7 +42,9 @@
     },
     .grants = .{
         .{ .name = "calls", .from = "phones", .to = .{ .service = "telephony" }, .via = "uplink_a", .priority = .realtime },
+        .{ .name = "phone_basics", .from = "phones", .to = .{ .router = .{ .dns, .time } } },
         .{ .name = "browsing", .from = "general", .to = .internet, .via = "uplink_b" },
+        .{ .name = "general_basics", .from = "general", .to = .{ .router = .{ .dns, .time, .management } } },
     },
     .modes = .{
         .{ .name = "a_out", .down = .{"uplink_a"}, .changes = .{

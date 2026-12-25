@@ -9,18 +9,21 @@ const Allocator = std.mem.Allocator;
 const types = @import("types.zig");
 const Prefix = @import("prefix.zig").Prefix;
 const Problem = @import("Problem.zig");
+const checkDevices = @import("devices.zig").checkDevices;
 const checkModes = @import("modes.zig").checkModes;
 
 /// The problems found, allocated in `arena`. They borrow names from `intent`.
 pub fn validate(arena: Allocator, intent: types.Intent) Allocator.Error![]const Problem {
     var checker: Checker = .{ .arena = arena, .intent = intent };
     try checker.checkNames(.network, intent.networks);
+    try checker.checkNames(.device, intent.devices);
     try checker.checkNames(.uplink, intent.uplinks);
     try checker.checkNames(.service, intent.services);
     try checker.checkNames(.grant, intent.grants);
     try checker.checkNames(.invariant, intent.invariants);
     try checker.checkNames(.mode, intent.modes);
     try checker.checkAttachments();
+    try checkDevices(&checker);
     try checker.checkServices();
     try checker.checkGrants();
     try checker.checkInvariants();
@@ -101,6 +104,7 @@ pub const Checker = struct {
     fn checkGrants(c: *Checker) !void {
         for (c.intent.grants) |grant| {
             try c.checkReach(.grant, grant.name, grant.from, grant.to);
+            if (grant.only) |only| _ = try c.checkMember(.grant, grant.name, only, grant.from);
             if (grant.via) |via| {
                 if (!grant.to.isOutside()) {
                     try c.report(.{ .section = .grant, .item = grant.name, .kind = .needs_no_uplink, .subject = via });
@@ -127,6 +131,8 @@ pub const Checker = struct {
             try c.report(.{ .section = section, .item = item, .kind = .unknown_network, .subject = from });
         switch (to) {
             .internet => {},
+            .router => |services| if (services.len == 0)
+                try c.report(.{ .section = section, .item = item, .kind = .no_router_services }),
             .service => |name| if (find(c.intent.services, name) == null)
                 try c.report(.{ .section = section, .item = item, .kind = .unknown_service, .subject = name }),
             .network => |name| if (find(c.intent.networks, name) == null)
@@ -136,13 +142,30 @@ pub const Checker = struct {
         }
     }
 
+    /// The device, if it exists and is on the network.
+    pub fn checkMember(
+        c: *Checker,
+        section: Problem.Section,
+        item: types.Name,
+        name: types.Name,
+        network: types.Name,
+    ) !?types.Device {
+        const device = find(c.intent.devices, name) orelse {
+            try c.report(.{ .section = section, .item = item, .kind = .unknown_device, .subject = name });
+            return null;
+        };
+        if (std.mem.eql(u8, device.network, network)) return device;
+        try c.report(.{ .section = section, .item = item, .kind = .device_elsewhere, .subject = name });
+        return null;
+    }
+
     pub fn checkUplink(c: *Checker, section: Problem.Section, item: types.Name, name: types.Name) !void {
         if (find(c.intent.uplinks, name) == null)
             try c.report(.{ .section = section, .item = item, .kind = .unknown_uplink, .subject = name });
     }
 };
 
-fn isName(name: types.Name) bool {
+pub fn isName(name: types.Name) bool {
     if (name.len == 0) return false;
     for (name, 0..) |char, i| switch (char) {
         'a'...'z' => {},

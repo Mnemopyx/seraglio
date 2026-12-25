@@ -24,8 +24,9 @@ of under a minute at a quiet time is acceptable. A reboot during a call isn't.
 - Core code uses the kernel's own interfaces (netlink, sysfs, namespaces)
   rather than wrapper libraries. What those libraries would provide is written
   here, from the kernel's published interfaces.
-- The first hardware target is an N100-style PC with several LAN ports. The
-  second is ARM-based router boards. A capability profile describes the
+- The first hardware target is the HUNSN RJ09: a fanless x86_64 PC (Celeron
+  J6413) with six Intel I226-V ports and a serial console. The second is
+  ARM-based router boards. A capability profile describes the
   differences, so the same intent works on both.
 - User code never handles forwarded packets. It compiles policy, installs it
   and watches, and it sleeps when nothing changes.
@@ -92,6 +93,16 @@ uplinks, routing or the router itself have failed.
 
 A MAC address is a label, not proof of identity. Recognizing a device never
 gives it access.
+
+## Ports
+
+A port that has link is not known to work. I226-V ports in particular have been
+reported to stop sending while the link stays up, or to vanish from the bus.
+`watch` therefore judges an uplink by traffic that comes back, and reports a port
+that disappears as a hardware fault, not as a provider outage.
+
+Each hardware profile holds the settings its ports need, such as turning off PCIe
+power saving.
 
 ## One service
 
